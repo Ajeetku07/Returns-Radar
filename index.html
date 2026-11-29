@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Returns Radar - prototype for Breltz Bags</title>
+<style>
+:root{
+  --bg:#F2F4F5;--surface:#FFFFFF;--ink:#1B2127;--muted:#5C6773;--line:#DCE1E5;
+  --pine:#1F4D45;--pine-d:#173A34;--sage:#7F9C86;--rose:#C68B8B;--blk:#262A30;
+  --warn:#7A4800;--warnbg:#FFF3DC;--bad:#9B3236;--badbg:#FBE8E8;--ok:#27664A;--okbg:#E3F1E9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em;font-weight:650;letter-spacing:-.01em}
+h1{font-size:clamp(1.6rem,3.4vw,2.3rem);max-width:30ch}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0 0 .8em;max-width:68ch}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2B7BD6;outline-offset:2px}
+
+header{background:var(--blk);color:#fff;padding:22px 0 18px}
+header .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.brand{font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+.brand small{display:block;font-size:.9rem;font-weight:400;color:#B9C2CB;letter-spacing:0;margin-top:2px}
+.meta{font-size:.88rem;color:#B9C2CB;text-align:right}
+
+nav{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+[role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:14px 14px 11px;color:var(--muted);white-space:nowrap;font-weight:550}
+[role=tab][aria-selected=true]{color:var(--pine);border-bottom-color:var(--pine)}
+[role=tab]:hover{color:var(--ink)}
+
+.note{margin:20px 0 0;padding:10px 14px;background:var(--warnbg);border-left:4px solid #D9A441;color:var(--warn);font-size:.9rem;border-radius:0 6px 6px 0;max-width:none}
+main{padding:8px 0 64px}
+.panel{padding-top:20px}
+.lede{font-size:1.1rem;color:var(--muted);max-width:62ch}
+
+.src{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px;vertical-align:middle;margin-left:6px}
+.src.call{background:var(--okbg);color:var(--ok)}
+.src.ill{background:var(--warnbg);color:var(--warn)}
+.src.der{background:#E7EEF8;color:#27508A}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.section{margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
+.btn{background:var(--pine);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600}
+.btn:hover{background:var(--pine-d)}
+.btn.ghost{background:transparent;color:var(--pine);border:1.5px solid var(--pine)}
+.btn:disabled{background:#AEB7BE;cursor:not-allowed}
+.link{background:none;border:0;color:var(--pine);font-weight:600;padding:0;text-decoration:underline;text-underline-offset:3px}
+
+/* evidence list */
+.ev{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.ev li{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:baseline}
+.ev time{font-size:.8rem;color:var(--muted);background:#E9EDF0;border-radius:4px;padding:1px 6px;text-align:center}
+
+/* order spine */
+.spine{width:100%;border-collapse:collapse;font-size:.92rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.spine td,.spine th{padding:9px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.spine tr:last-child td{border-bottom:0}
+.spine th{font-weight:600;color:var(--muted);width:190px;background:#F8F9FA}
+.sys{font-size:.76rem;border-radius:4px;padding:1px 7px;white-space:nowrap;font-weight:600}
+.sys.shop{background:#E3F1E9;color:#27664A}.sys.meta{background:#E7EEF8;color:#27508A}.sys.uni{background:#F1E8F7;color:#69368D}.sys.sheet{background:#FFF3DC;color:#7A4800}.sys.fd{background:#FBE8E8;color:#9B3236}
+
+/* bars */
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(120px,210px) 1fr 54px;gap:12px;align-items:center;font-size:.94rem}
+.track{position:relative;height:20px;background:#E9EDF0;border-radius:4px}
+.fill{height:100%;border-radius:4px;background:var(--pine);transition:width .35s}
+.fill.rose{background:var(--rose)}.fill.sage{background:var(--sage)}.fill.warn{background:#D9A441}.fill.gray{background:#8C97A2}
+.tline{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--bad)}
+.brow b{text-align:right}
+select,input[type=number],input[type=range],textarea{font:inherit}
+select,input[type=number],textarea{border:1px solid #B8C0C7;border-radius:6px;padding:7px 10px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:74px;resize:vertical}
+label{font-size:.9rem;font-weight:600;display:block;margin-bottom:4px}
+.field{margin-bottom:14px}
+
+/* two big numbers */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.split>div{padding:20px}
+.split>div+div{border-left:1px solid var(--line)}
+.big{font-size:2.3rem;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+@media(max-width:700px){.split{grid-template-columns:1fr}.split>div+div{border-left:0;border-top:1px solid var(--line)}}
+
+/* tables */
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:.92rem;background:var(--surface);border:1px solid var(--line)}
+table.t th,table.t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.t th{font-size:.84rem;color:var(--muted);background:#F8F9FA;font-weight:600}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.82rem;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.mute{background:#E9EDF0;color:var(--muted)}
+.seg{display:inline-flex;border:1.5px solid var(--pine);border-radius:8px;overflow:hidden}
+.seg button{background:#fff;border:0;padding:7px 14px;color:var(--pine);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--pine);color:#fff}
+.mini{display:flex;align-items:center;gap:8px;min-width:150px}
+.mini .track{flex:1;height:12px}.mini span{width:34px;text-align:right}
+
+/* checks */
+.check{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:.93rem}
+.check.bad{background:var(--badbg)}.check.warn{background:var(--warnbg)}.check.ok{background:var(--okbg)}
+.check strong{display:block}
+.verdict{padding:12px 14px;border-radius:8px;font-weight:650;margin-bottom:12px}
+.verdict.bad{background:var(--bad);color:#fff}.verdict.warn{background:#D9A441;color:#2B1B00}.verdict.ok{background:var(--ok);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid #B8C0C7;background:#fff;border-radius:99px;padding:6px 14px;font-weight:550}
+.chip[aria-pressed=true]{border-color:var(--pine);background:var(--pine);color:#fff}
+.sw{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:-5px;margin-right:8px;border:1px solid rgba(0,0,0,.2)}
+
+/* product page */
+.pdp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media(max-width:820px){.pdp{grid-template-columns:1fr}}
+.stage{background:linear-gradient(#ECEFF1,#DDE2E6);border-radius:12px;padding:18px;text-align:center;min-height:300px}
+.fitres{padding:14px;border-radius:8px;margin-top:12px}
+.vid{margin-top:12px;height:92px;border:2px dashed #AEB7BE;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:.9rem;text-align:center;padding:8px}
+
+/* phone */
+.demo{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:1fr}}
+.phone{width:320px;max-width:100%;border:10px solid var(--blk);border-radius:34px;background:#fff;min-height:560px;overflow:hidden;margin:0 auto}
+.phone .bar{background:#F2F4F5;padding:14px 16px;font-weight:650;border-bottom:1px solid var(--line)}
+.phone .body{padding:16px;font-size:.93rem}
+.item{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;font-size:.88rem}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid #CBD2D8;border-radius:8px;padding:11px 12px;margin-bottom:8px;font-weight:550}
+.opt:hover{border-color:var(--pine)}
+.msg{background:#F2F4F5;border-radius:10px;padding:12px;margin-bottom:12px}
+.msg.good{background:var(--okbg)}
+.small{font-size:.82rem;color:var(--muted)}
+.policy{font-size:.78rem;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:2px 8px;display:inline-block;margin-top:4px}
+.shot{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot h3{margin:0;padding:12px 16px;background:#F8F9FA;border-bottom:1px solid var(--line)}
+.hl{animation:flash 1s}
+@keyframes flash{from{background:#FFF3DC}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}.hl{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">Returns Radar<small>See why bags come back, fix the promise, catch returns early</small></div>
+    <div class="meta">Prototype for Breltz Bags<br>Built from the 26 Nov discovery call</div>
+  </div>
+</header>
+
+<nav aria-label="Prototype sections">
+  <div class="wrap" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="today" aria-selected="false">Returns today</button>
+    <button role="tab" data-tab="ads" aria-selected="false">Ads after returns</button>
+    <button role="tab" data-tab="claims" aria-selected="false">Claim check</button>
+    <button role="tab" data-tab="pdp" aria-selected="false">Product page</button>
+    <button role="tab" data-tab="flow" aria-selected="false">Return flow</button>
+  </div>
+</nav>
+
+<main class="wrap">
+<p class="note"><strong>Read this first.</strong> Figures tagged <span class="src call">from call</span> were said on the call. Figures tagged <span class="src der">derived</span> are arithmetic on those. Everything tagged <span class="src ill">illustrative</span> is a placeholder showing what the screen will look like; the pilot replaces it with Breltz&#8217;s own joined data.</p>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="panel" id="p-overview">
+  <h1>Customers aren&#8217;t returning a bad bag. They&#8217;re returning a bag that wasn&#8217;t what they were shown.</h1>
+  <p class="lede">Three in four returned Commuters come back unused. The product holds up; the promise around it doesn&#8217;t, and nothing in Breltz&#8217;s systems connects a return back to the ad, listing or page that set the expectation.</p>
+
+  <div class="section">
+    <h2>What the call tells us</h2>
+    <ul class="ev">
+      <li><time>06:56</time><span>75&#8211;80% of Commuter returns are grade A (unused, tags on) and only 4&#8211;5% are damaged. That points away from the vendor change, and the stricter vendor QC moved nothing.</span></li>
+      <li><time>04:11</time><span>The 28L ads doing 4.5&#8211;5x are the ones scaled hard since April. That is also when returns rose (06:37). Meta never hears about a return (09:12), so it keeps rewarding them.</span></li>
+      <li><time>10:22</time><span>The new 28L officially fits 15.6-inch laptops and 16-inch is tight. The agency&#8217;s March carousel says &#8220;Fits up to 16-inch&#8221;, and nobody in product reviews ad copy (16:25).</span></li>
+      <li><time>09:53</time><span>The best-performing video features a petite creator, probably with a 13-inch laptop. Tickets say &#8220;mine doesn&#8217;t fit like that&#8221; (10:50).</span></li>
+      <li><time>11:20</time><span>Sage Green and Dusty Rose have the highest return rates. Studio photos are accurate, but influencer reels use filters and golden-hour light, and a Dusty Rose reel shot at sunset in Goa is one of the top ads.</span></li>
+      <li><time>12:41</time><span>Myntra, at roughly 31%, still shows the old bag with the zip-in sleeve and probably a 30L title. Amazon, at 13&#8211;14%, has a size-comparison image and 2,400 reviews.</span></li>
+      <li><time>05:14</time><span>The return reason dropdown is useless (over half say &#8220;Didn&#8217;t like the product&#8221;), and tickets, returns and QC live in four different places.</span></li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>What Returns Radar does</h2>
+    <div class="grid3">
+      <div>
+        <h3>See it: one row per order</h3>
+        <p>Join Shopify, the returns sheet, Freshdesk and QC by order ID, with creator codes and Meta ad reports as directional signals. Then &#8220;which product, channel, ad and customer type?&#8221; is a filter, not a Monday argument.</p>
+        <button class="link" data-go="today">Open the Monday view</button>
+      </div>
+      <div>
+        <h3>Fix the promise</h3>
+        <p>Rank ads on what survives returns. Check claims against the product spec before an ad goes live. Make listings and the product page show the real size and colour.</p>
+        <button class="link" data-go="ads">Ads after returns</button> &nbsp; <button class="link" data-go="claims">Claim check</button> &nbsp; <button class="link" data-go="pdp">Product page</button>
+      </div>
+      <div>
+        <h3>Catch it early</h3>
+        <p>A return flow that asks a useful question, answers the misunderstanding on the spot, and records a clean reason against the order.</p>
+        <button class="link" data-go="flow">Try the return flow</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>The join that makes the rest possible</h2>
+    <p>Today you&#8217;d need four tabs open for one order. Radar keeps one row, built from data Breltz already offered to share. <span class="src ill">illustrative order</span></p>
+    <table class="spine">
+      <tr><th>Order</th><td>BZ-20418, website, prepaid <span class="sys shop">Shopify</span></td></tr>
+      <tr><th>Where it came from</th><td>Creator code RIYA15 (directional signal), compared with Meta ad-level results <span class="sys shop">Shopify code</span> <span class="sys meta">Meta ad report</span></td></tr>
+      <tr><th>What was bought</th><td>Commuter 28L, Sage Green <span class="sys shop">Shopify</span></td></tr>
+      <tr><th>Why it came back</th><td>Reason code FIT_LAPTOP, laptop given: 16-inch <span class="sys fd">Freshdesk</span> <span class="sys shop">New return flow</span></td></tr>
+      <tr><th>What came back</th><td>Received in 9 days, grade A, resold as new <span class="sys uni">Unicommerce</span> <span class="sys sheet">Returns sheet</span></td></tr>
+      <tr><th>What it cost</th><td>Reverse pickup plus QC plus 9 days of locked stock <span class="sys uni">Unicommerce</span></td></tr>
+    </table>
+    <p class="small" style="margin-top:10px">Order IDs connect Shopify orders with return requests, Freshdesk tickets and QC records. Creator discount codes add a directional attribution signal (each creator has one, 11:43), and Meta ad-level reporting helps compare creative performance. A code can&#8217;t identify the exact ad that drove an order, and only about 40% of orders have reliable source attribution (08:48). Creative-level return analysis will start with limits and must be validated in the pilot.</p>
+  </div>
+</section>
+
+<!-- ============ RETURNS TODAY ============ -->
+<section class="panel" id="p-today" hidden>
+  <h1>30% is really two problems</h1>
+  <p class="lede">The dashboard number lumps together orders refused at the door and bags sent back after delivery. They have different causes and different fixes.</p>
+
+  <div class="split" style="margin-top:20px">
+    <div>
+      <h3>Never delivered (RTO)</h3>
+      <div class="big">&#8776; 6%</div>
+      <p class="small">of website orders, mostly cash on delivery. 35% of website orders are COD and 17&#8211;18% of those come back. <span class="src der">derived</span></p>
+      <p class="small">Already worked on: pincode exclusions, a &#8377;49 COD fee (cut RTO but also conversion).</p>
+    </div>
+    <div>
+      <h3>Returned after delivery</h3>
+      <div class="big">21&#8211;22%</div>
+      <p class="small">of website orders. This is the one that hurts: forward shipping is already paid, then reverse pickup, QC and repacking. <span class="src call">from call</span></p>
+      <p class="small">Target on the call: below 12% in two quarters.</p>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:26px;padding-top:0;border-top:0">
+    <div class="card" style="border-left:6px solid var(--pine)">
+      <h2 style="margin-bottom:10px">Stock stuck in reverse transit</h2>
+      <div class="grid3">
+        <div><div class="big">300 units</div><p class="small">of the Commuter sat in returns at once while the website showed it out of stock (07:27). An example from the call, not a live count. <span class="src call">from call</span></p></div>
+        <div><div class="big">8&#8211;10 days</div><p class="small">in reverse transit before the bag is back in the warehouse. <span class="src call">from call</span></p></div>
+        <div><div class="big">75&#8211;80%</div><p class="small">of returned Commuters are grade A, so most of that stock could be sold as new again if it were back sooner. <span class="src call">from call</span></p></div>
+      </div>
+      <p style="margin:10px 0 0">The hero product (about 30% of website revenue, 04:44) can sell out while sellable bags are on a truck. Radar would show units in transit per SKU, how long they have been out, and which have a stock-out on the website today. Live counts come from Unicommerce in the pilot.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:end">
+      <div><h2 style="margin:0">Where returns come from</h2><p class="small" id="sliceNote" style="margin:4px 0 0"></p></div>
+      <div class="field" style="margin:0"><label for="slice">Slice returned-after-delivery rate by</label>
+        <select id="slice">
+          <option value="channel">Channel</option><option value="product">Product</option><option value="colour">Commuter 28L colour</option><option value="creator">Creator code</option><option value="customer">New or repeat customer</option>
+        </select></div>
+    </div>
+    <div style="margin:10px 0" id="sliceSrc"></div>
+    <div class="bars" id="sliceBars" aria-live="polite"></div>
+  </div>
+
+  <div class="section">
+    <h2>Why the Commuter 28L comes back <span class="src ill">illustrative</span></h2>
+    <p>From structured reasons plus tickets tagged by order ID. Today this view can&#8217;t exist: the dropdown says &#8220;Didn&#8217;t like the product&#8221; and the tickets aren&#8217;t linked to the return.</p>
+    <div class="bars" id="reasonBars"></div>
+    <p style="margin-top:14px"><strong id="gapTotal"></strong> The first four reasons (size, fit, colour, two colours bought) are expectation problems, not product defects. That fits the 75&#8211;80% grade-A rate on the call.</p>
+  </div>
+
+  <div class="section">
+    <h2>What one customer return costs</h2>
+    <p>Edit the assumptions; the ones from the call are pre-filled. It excludes the lost sale and 8&#8211;10 days of stock sitting in reverse transit, which has already caused Commuter stock-outs (07:27).</p>
+    <div class="grid2">
+      <div>
+        <div class="field"><label for="aov">Average order value (&#8377;) <span class="src ill">assumed</span></label><input id="aov" type="number" value="1800"></div>
+        <div class="field"><label for="fwd">Forward shipping already paid (&#8377;) <span class="src ill">assumed</span></label><input id="fwd" type="number" value="80"></div>
+        <div class="field"><label for="rev">Reverse pickup (&#8377;) <span class="src call">from call: 140&#8211;180</span></label><input id="rev" type="number" value="160"></div>
+        <div class="field"><label for="qc">QC and repacking (&#8377;) <span class="src ill">assumed</span></label><input id="qc" type="number" value="40"></div>
+        <div class="field"><label for="seconds">Share resold as seconds at 40% off <span class="src call">from call: 12%</span></label><input id="seconds" type="number" value="12"></div>
+      </div>
+      <div class="card" style="align-self:start">
+        <div class="small">Cost of one return</div>
+        <div class="big" id="costOut"></div>
+        <p id="costPct" class="small" style="margin-top:6px"></p>
+        <p class="small">Each point of return rate that moves from &#8220;ordered the wrong thing&#8221; to &#8220;kept it&#8221; is worth this much, plus the saved sale.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADS ============ -->
+<section class="panel" id="p-ads" hidden>
+  <h1>Some of your best-looking ads don&#8217;t survive returns</h1>
+  <p class="lede">Meta counts a purchase the moment the order is placed. The dashboard says 3.2x (call, 09:28); the P&amp;L disagrees. Net ROAS keeps only the revenue that stayed. <span class="src ill">illustrative creatives</span></p>
+
+  <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:end;margin:18px 0">
+    <div><label id="rankLbl">Rank by</label>
+      <div class="seg" role="group" aria-labelledby="rankLbl"><button id="rkMeta" aria-pressed="false">Meta ROAS</button><button id="rkNet" aria-pressed="true">Net ROAS</button></div></div>
+    <div><label for="thr">Break-even net ROAS: <output id="thrOut">2.4</output>x</label><input id="thr" type="range" min="1.8" max="3.2" step="0.1" value="2.4"></div>
+  </div>
+
+  <div class="tw"><table class="t" id="adsTable">
+    <thead><tr><th>Creative</th><th>Meta ROAS <span class="src ill">illustrative</span></th><th>Returned <span class="src ill">illustrative</span></th><th>Net ROAS <span class="src ill">illustrative</span></th><th>Today&#8217;s rule</th><th>With returns</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small" style="margin-top:10px">Net ROAS = Meta ROAS &times; (1 &minus; return rate of that creative&#8217;s orders). Every ROAS and return percentage here is invented to show the screen. Today&#8217;s rule is from the call: scale above 3x, kill below 1.8x for a week. Creative-level return rates are directional until the pilot validates how orders are attributed. The break-even slider should be set from contribution margin once the pilot has it.</p>
+
+  <div class="section">
+    <h2>How this reaches Meta without cutting spend</h2>
+    <div class="grid3">
+      <div><h3>Decide on net, not gross</h3><p>The weekly creative review ranks on net ROAS. High-Meta, low-net ads aren&#8217;t killed; they go back to the agency with the reason (&#8220;fits 16-inch&#8221; isn&#8217;t true).</p></div>
+      <div><h3>Reassign the budget</h3><p>Money moves from creatives that promise too much to those that convert and keep. The ask on the call was growth without a spend cut.</p></div>
+      <div><h3>Send the outcome back</h3><p>After the return window, send a net-of-return purchase value to Meta through CAPI so Advantage+ learns from kept orders. Meta won&#8217;t subtract refunds on its own, so we&#8217;d test this against a holdout first.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLAIMS ============ -->
+<section class="panel" id="p-claims" hidden>
+  <h1>Check what an ad promises before it goes live</h1>
+  <p class="note" style="margin:12px 0 0">This is a simulation. Nothing here approves or publishes anything in a live ad account.</p>
+  <p class="lede" style="margin-top:14px">New creatives ship weekly and are approved in a WhatsApp group; the product team doesn&#8217;t see the copy (16:25). The 28L changed in February and the &#8220;16-inch&#8221; line appeared in March. A claim check compares each creative with one spec sheet.</p>
+
+  <div class="grid2" style="margin-top:20px">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Product spec: Commuter 28L</h3>
+        <table class="spine" style="border:0">
+          <tr><th style="width:150px">Laptop</th><td>Up to 15.6-inch. 16-inch fits tight.</td></tr>
+          <tr><th>Capacity</th><td>28L (the old Commuter 30 was 30L)</td></tr>
+          <tr><th>Colour</th><td>Studio photos are the reference</td></tr>
+        </table>
+        <p class="small" style="margin:8px 0 0">From the call, 10:31 and 12:41. One version, owned by product.</p>
+      </div>
+      <div class="card" style="margin-bottom:16px"><h3>Three outcomes</h3>
+        <p style="margin:0 0 4px"><span class="pill ok">Approved</span> The claim matches the product specification.</p>
+        <p style="margin:0 0 4px"><span class="pill warn">Needs review</span> The claim needs a human decision.</p>
+        <p style="margin:0"><span class="pill bad">Blocked</span> The claim contradicts the specification.</p></div>
+      <div class="field"><label>Load a creative from the call</label>
+        <div class="chips" id="presets"></div></div>
+    </div>
+    <div>
+      <div class="field"><label for="copy">Ad copy or listing title</label><textarea id="copy"></textarea></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field"><label for="shown">Laptop shown in the video</label>
+          <select id="shown"><option value="0">None shown</option><option value="13">13-inch</option><option value="14">14-inch</option><option value="15.6">15.6-inch</option><option value="16">16-inch</option></select></div>
+        <div class="field"><label for="colour">Colour featured</label>
+          <select id="colour"><option value="">Not colour-specific</option><option>Black</option><option>Sage Green</option><option>Dusty Rose</option></select></div>
+      </div>
+      <div class="field"><label><input type="checkbox" id="filter"> Filters, warm tones or golden hour used</label></div>
+      <div id="verdict"></div><div id="checks"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn" id="approve">Simulate approval</button><span id="approveMsg" class="small" aria-live="polite"></span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Same product, three listings</h2>
+    <p>Return rates track how well each channel shows the real bag. <span class="src call">from call</span></p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>What the buyer sees</th><th>Website</th><th>Amazon</th><th>Myntra</th></tr></thead>
+      <tbody>
+        <tr><td>Photos of the current 28L</td><td><span class="pill ok">Current</span></td><td><span class="pill ok">Updated</span></td><td><span class="pill bad">Old bag, zip-in sleeve</span></td></tr>
+        <tr><td>Title litres</td><td><span class="pill ok">28L</span></td><td><span class="pill ok">28L</span></td><td><span class="pill warn">Probably still 30L, to verify</span></td></tr>
+        <tr><td>Size comparison with a person</td><td><span class="pill bad">Text in cm, Specifications tab</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill mute">Not mentioned</span></td></tr>
+        <tr><td>Customer photos and reviews</td><td><span class="pill mute">Not mentioned</span></td><td><span class="pill ok">2,400 reviews</span></td><td><span class="pill mute">Not mentioned</span></td></tr>
+        <tr><td><strong>Returned after delivery</strong></td><td><strong>21&#8211;22%</strong></td><td><strong>13&#8211;14%</strong></td><td><strong>about 31%</strong></td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top:10px">Myntra catalogue changes go through a ticket with their category team, so this was missed even though Amazon was updated (12:54). Radar would flag the mismatch the week the product changed.</p>
+  </div>
+</section>
+
+<!-- ============ PDP ============ -->
+<section class="panel" id="p-pdp" hidden>
+  <h1>Show the real size and the real colour on the product page</h1>
+  <p class="lede">Amazon&#8217;s size comparison and reviews are what the website lacks (13:11). This is the website&#8217;s Commuter 28L page with the three pieces that answer the tickets: laptop fit, scale on a person, and colour in real light.</p>
+
+  <div class="pdp" style="margin-top:22px">
+    <p class="note" style="grid-column:1/-1;margin:0">Dimensions, colours and product visuals on this page are illustrative placeholders. The real version uses verified product specifications and actual product photography.</p>
+    <div class="stage">
+      <svg id="bag" viewBox="0 0 220 250" width="240" role="img" aria-label="Commuter 28L backpack in the selected colour">
+        <path d="M70 52c0-24 80-24 80 0" fill="none" stroke="#1B2127" stroke-width="8" stroke-linecap="round"/>
+        <rect id="bagBody" x="42" y="48" width="136" height="180" rx="34" fill="#8FB097"/>
+        <rect x="62" y="124" width="96" height="70" rx="14" fill="rgba(0,0,0,.14)"/>
+        <rect x="66" y="82" width="88" height="8" rx="4" fill="rgba(0,0,0,.25)"/>
+        <rect x="42" y="214" width="136" height="14" rx="7" fill="rgba(0,0,0,.18)"/>
+      </svg>
+      <p class="small" id="lightNote" style="margin:6px auto 0"></p>
+      <p class="small" style="margin:6px auto 0">Swatches are illustrative. The real fix is photos shot in three lights.</p>
+    </div>
+    <div>
+      <h2>Commuter 28L</h2>
+      <div class="field"><label id="colLbl">Colour</label>
+        <div class="chips" role="group" aria-labelledby="colLbl" id="colChips"></div></div>
+      <div class="field"><label id="litLbl">See it in</label>
+        <div class="chips" role="group" aria-labelledby="litLbl" id="litChips"></div></div>
+
+      <div class="section" style="margin-top:22px;padding-top:18px">
+        <h3>Will my laptop fit?</h3>
+        <label for="lap">Laptop screen size</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <select id="lap"><option value="13.6">13-inch MacBook Air</option><option value="14.2">14-inch MacBook Pro</option><option value="15.6" selected>15.6-inch Windows laptop</option><option value="16">16-inch MacBook Pro</option><option value="17.3">17-inch laptop</option></select>
+        </div>
+        <div id="fit" class="fitres" aria-live="polite"></div>
+        <div class="vid">Placeholder: 20-second clip of the padded laptop compartment. Some customers have a laptop that fits but use the wrong compartment (15:57).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>How big is it on someone your size?</h2>
+    <p>The top-performing video shows a petite creator with a bag that looks roomy. A fixed set of heights is more honest than one model. This drawing is an illustrative scale guide, not a precise fit simulation. <span class="src ill">placeholder dimensions 46 &times; 30 &times; 15 cm</span></p>
+    <div class="chips" id="hChips" style="margin-bottom:12px"></div>
+    <svg id="person" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="Backpack on a person of the selected height"></svg>
+    <p id="hNote" class="small" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============ FLOW ============ -->
+<section class="panel" id="p-flow" hidden>
+  <h1>Ask a better question while the customer is still holding the bag</h1>
+  <p class="lede">Today the reason is a dropdown and 8&#8211;10 days of reverse transit. This flow gives each reason a specific, honest response, and writes a clean record. Tap through it as a customer; the right side shows what Breltz sees.</p>
+
+  <p class="note" style="margin:16px 0 0"><strong>Proposed customer-retention interventions.</strong> Final eligibility, pickup timelines, refund rules and incentives require approval from Breltz&#8217;s operations and finance teams. None of these policies exists today.</p>
+  <div class="demo" style="margin-top:22px">
+    <div>
+      <div class="phone"><div class="bar">Return an item</div><div class="body" id="phoneBody"></div></div>
+      <p style="text-align:center;margin-top:12px"><button class="link" id="reset">Start over</button></p>
+    </div>
+    <div>
+      <div class="shot"><h3>What Breltz sees, instantly</h3>
+        <table class="spine" style="border:0" id="ops"></table>
+      </div>
+      <p class="small" style="margin-top:12px">The order ID is attached automatically, so the ticket, return request and QC grade join without anyone remembering to paste it (06:01). The same record feeds the Monday view and the ad scorecard.</p>
+      <div class="section" style="margin-top:20px;padding-top:16px">
+        <h3>Decisions only Breltz can make</h3>
+        <p class="small">The store-credit bonus for two-colour orders is a policy test, not a recommendation. Free prepaid returns lifted conversion about 18% last year (12:11) and nobody looked at returns separately, so any change should be tested against a holdout with conversion as a guardrail.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+/* ---------- tabs ---------- */
+var tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+function show(id,keepScroll){
+  if(!document.getElementById('p-'+id)) id='overview';
+  tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab===id)});
+  [].slice.call(document.querySelectorAll('.panel')).forEach(function(p){p.hidden=p.id!=='p-'+id});
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+  if(!keepScroll)window.scrollTo(0,0);
+}
+tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.tab)})});
+document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
+
+/* ---------- returns today ---------- */
+var slices={
+ channel:{src:'call',note:'Returned after delivery, by channel. RTO is excluded.',target:12,rows:[['Myntra',31],['Website',21.5],['Amazon',13.5]]},
+ product:{src:'ill',note:'School bags are bought mostly by repeat customers and almost never come back (14:23).',rows:[['Commuter 28L',26],['Voyager 40L duffle backpack',24],['Other everyday commuter bags',15],['Kids school bags',3]]},
+ colour:{src:'ill',note:'Sage Green and Dusty Rose have the highest percentages on the call (14:09). Black is the most returned by volume.',rows:[['Dusty Rose',36],['Sage Green',34],['Black',21]]},
+ creator:{src:'ill',note:'A creator code is a directional signal. It can\u2019t pinpoint the exact ad that drove an order.',rows:[['ANANYA15 (Dusty Rose reel)',47],['RIYA15 (what’s in my bag)',41],['No code, search or direct',17],['WhatsApp repeat buyers',5]]},
+ customer:{src:'ill',note:'Nobody can cut this today (14:36). Repeat buyers are guessed to return much less.',rows:[['First-time buyers',25],['Repeat buyers',9]]}
+};
+function badge(s){return s==='call'?'<span class="src call">from call</span>':'<span class="src ill">illustrative</span>'}
+function drawSlice(){
+  var k=document.getElementById('slice').value,s=slices[k],max=50;
+  document.getElementById('sliceNote').textContent=s.note;
+  document.getElementById('sliceSrc').innerHTML=badge(s.src);
+  var h='';
+  s.rows.forEach(function(r){
+    var cls=r[1]>=30?'rose':(r[1]>=20?'warn':'sage');
+    h+='<div class="brow"><span>'+r[0]+'</span><div class="track"><div class="fill '+cls+'" style="width:'+(r[1]/max*100)+'%"></div>'+(s.target?'<div class="tline" style="left:'+(s.target/max*100)+'%" title="Target for website: below '+s.target+'%"></div>':'')+'</div><b>'+r[1]+'%</b></div>';
+  });
+  if(s.target)h+='<p class="small" style="margin:4px 0 0">Dashed line: the 12% target for the website.</p>';
+  document.getElementById('sliceBars').innerHTML=h;
+}
+document.getElementById('slice').addEventListener('change',drawSlice);drawSlice();
+
+var reasons=[['Smaller than expected, or looked bigger in the video',24,'rose'],['Laptop doesn’t fit properly',22,'rose'],['Colour differs from the photos',21,'rose'],['Ordered two colours, returned one',12,'rose'],['Changed mind, or a gift',10,'gray'],['Damaged or wrong item',5,'gray'],['Other',6,'gray']];
+document.getElementById('reasonBars').innerHTML=reasons.map(function(r){return '<div class="brow"><span>'+r[0]+'</span><div class="track"><div class="fill '+r[2]+'" style="width:'+(r[1]/30*100)+'%"></div></div><b>'+r[1]+'%</b></div>'}).join('');
+document.getElementById('gapTotal').textContent=reasons.slice(0,4).reduce(function(a,r){return a+r[1]},0)+'% of returns are an expectation gap.';
+
+function cost(){
+  var v=function(id){return parseFloat(document.getElementById(id).value)||0};
+  var aov=v('aov'),c=v('fwd')+v('rev')+v('qc')+v('seconds')/100*aov*0.40;
+  document.getElementById('costOut').textContent='₹'+Math.round(c).toLocaleString('en-IN');
+  document.getElementById('costPct').textContent=aov?('About '+Math.round(c/aov*100)+'% of the order value, before the lost sale.'):'';
+}
+['aov','fwd','rev','qc','seconds'].forEach(function(i){document.getElementById(i).addEventListener('input',cost)});cost();
+
+/* ---------- ads ---------- */
+var ads=[
+ ['Riya UGC: what’s in my bag',5.0,46],
+ ['Carousel: “Fits up to 16-inch laptops”',4.6,49],
+ ['Sage Green UGC, second creator',4.2,44],
+ ['Ananya reel: Dusty Rose at sunset',3.9,52],
+ ['Voyager 40L travel video',3.4,33],
+ ['Commuter 28L catalogue static',3.1,18],
+ ['School bags to repeat buyers',2.8,4],
+ ['Voyager 40L static',2.1,30]
+];
+var rankBy='net';
+function today(r){return r>3?['Scale','ok']:(r<1.8?['Kill','bad']:['Hold','mute'])}
+function withRet(net,roas,t){
+  if(net>=t+0.2)return['Scale','ok'];
+  if(net>=t)return['Hold','mute'];
+  if(roas>=3)return['Fix the promise','warn'];
+  return['Cut','bad'];
+}
+function drawAds(){
+  var t=parseFloat(document.getElementById('thr').value);
+  document.getElementById('thrOut').textContent=t.toFixed(1);
+  var rows=ads.map(function(a){return{n:a[0],roas:a[1],ret:a[2],net:a[1]*(1-a[2]/100)}});
+  rows.sort(function(a,b){return rankBy==='net'?b.net-a.net:b.roas-a.roas});
+  var h='';
+  rows.forEach(function(r,i){
+    var td=today(r.roas),wr=withRet(r.net,r.roas,t);
+    h+='<tr><td>'+(i+1)+'. '+r.n+'</td>'+
+    '<td><div class="mini"><div class="track"><div class="fill gray" style="width:'+(r.roas/5.5*100)+'%"></div></div><span>'+r.roas.toFixed(1)+'x</span></div></td>'+
+    '<td>'+r.ret+'%</td>'+
+    '<td><div class="mini"><div class="track"><div class="fill" style="width:'+(r.net/5.5*100)+'%"></div></div><span>'+r.net.toFixed(1)+'x</span></div></td>'+
+    '<td><span class="pill '+td[1]+'">'+td[0]+'</span></td><td><span class="pill '+wr[1]+'">'+wr[0]+'</span></td></tr>';
+  });
+  document.querySelector('#adsTable tbody').innerHTML=h;
+}
+document.getElementById('thr').addEventListener('input',drawAds);
+function setRank(m){rankBy=m;document.getElementById('rkMeta').setAttribute('aria-pressed',m==='meta');document.getElementById('rkNet').setAttribute('aria-pressed',m==='net');drawAds()}
+document.getElementById('rkMeta').addEventListener('click',function(){setRank('meta')});
+document.getElementById('rkNet').addEventListener('click',function(){setRank('net')});
+drawAds();
+
+/* ---------- claim check ---------- */
+var status='ok';
+var presets=[
+ {n:'March carousel',copy:'Fits up to 16-inch laptops',shown:'16',colour:'',filter:false},
+ {n:'Riya UGC',copy:'What’s in my bag for office: laptop, lunch box, bottle, jacket. So roomy!',shown:'13',colour:'Black',filter:false},
+ {n:'Ananya Dusty Rose reel',copy:'Dusty Rose Commuter, golden hour in Goa',shown:'0',colour:'Dusty Rose',filter:true},
+ {n:'Myntra title (old)',copy:'Breltz Commuter 30 Litres Laptop Backpack',shown:'0',colour:'',filter:false},
+ {n:'Safe version',copy:'Fits laptops up to 15.6-inch. Padded compartment, 28L.',shown:'15.6',colour:'',filter:false}
+];
+var pc=document.getElementById('presets');
+presets.forEach(function(p,i){var b=document.createElement('button');b.className='chip';b.textContent=p.n;b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){load(i)});pc.appendChild(b)});
+function load(i){
+  var p=presets[i];
+  [].slice.call(pc.children).forEach(function(c,j){c.setAttribute('aria-pressed',j===i)});
+  document.getElementById('copy').value=p.copy;document.getElementById('shown').value=p.shown;
+  document.getElementById('colour').value=p.colour;document.getElementById('filter').checked=p.filter;
+  document.getElementById('approveMsg').textContent='';run();
+}
+function run(){
+  var copy=document.getElementById('copy').value,shown=parseFloat(document.getElementById('shown').value),col=document.getElementById('colour').value,fil=document.getElementById('filter').checked;
+  var out=[];
+  var m,re=/(\d{2}(?:\.\d)?)\s*(?:-|\s)?\s*(?:inch|in\b|")/gi;
+  while((m=re.exec(copy))){var s=parseFloat(m[1]);if(s>15.6)out.push(['bad','Laptop claim is above the spec','The copy says '+m[1]+'-inch. The 28L officially fits 15.6-inch and 16-inch is tight. Suggested: “Fits laptops up to 15.6-inch.”'])}
+  var lt=/(\d{2})\s*(?:l\b|litre|liter)/i.exec(copy);
+  if(lt&&parseFloat(lt[1])!==28)out.push(['bad','Capacity is out of date','The copy says '+lt[1]+'L. The current bag is 28L. This is the old Commuter 30.']);
+  if(/fits (?:any|all|every)|any laptop|everything/i.test(copy))out.push(['bad','Absolute claim','“Any laptop” or “everything” can’t be true of a 28L bag. Name the size.']);
+  if(shown&&shown<15.6)out.push(['warn','Video shows a smaller laptop than the claim','A '+shown+'-inch laptop is shown in a bag rated for 15.6-inch. Add a caption such as “Shown with a 13-inch laptop”. Tickets already say “mine doesn’t fit like that.”']);
+  if(/roomy|spacious/i.test(copy))out.push(['warn','Subjective size language','“Roomy” depends on the model’s height. Pair it with the height and a real dimension.']);
+  if(fil&&col!=='Black'&&col)out.push(['warn','Colour may not match the product','Filters or golden hour were used on '+col+'. Add “Colour shown in warm light, see true colour on the product page”.']);
+  else if(fil)out.push(['warn','Filters used','Confirm the product colour is still recognisable.']);
+  var bad=out.some(function(o){return o[0]==='bad'}),warn=out.length>0&&!bad;
+  status=bad?'blocked':(warn?'review':'ok');
+  document.getElementById('verdict').innerHTML=bad?'<div class="verdict bad">Blocked: contradicts the specification</div>':(warn?'<div class="verdict warn">Needs review: a person decides</div>':'<div class="verdict ok">Approved: matches the specification</div>');
+  document.getElementById('checks').innerHTML=out.length?out.map(function(o){return '<div class="check '+o[0]+'"><span>'+(o[0]==='bad'?'✖':'▲')+'</span><div><strong>'+o[1]+'</strong>'+o[2]+'</div></div>'}).join(''):'<div class="check ok"><span>✔</span><div><strong>No conflicts found</strong>Claims match the spec, and no lighting or scale caveat is needed.</div></div>';
+  document.getElementById('approve').disabled=bad;document.getElementById('approve').textContent=warn?'Simulate sending for review':'Simulate approval';
+}
+['copy','shown','colour','filter'].forEach(function(i){var el=document.getElementById(i);el.addEventListener('input',run);el.addEventListener('change',run)});
+document.getElementById('approve').addEventListener('click',function(){document.getElementById('approveMsg').textContent=status==='review'?'Simulated: sent to the product owner, who decides. Nothing was published.':'Simulated: marked Approved against spec version 2 (the February 28L). Nothing was published.'});
+load(0);
+
+/* ---------- product page ---------- */
+var cols={ 'Black':{studio:'#262A30',indoor:'#2A2E34',day:'#30353C'},
+ 'Sage Green':{studio:'#8FB097',indoor:'#8A9889',day:'#93A895'},
+ 'Dusty Rose':{studio:'#D08F96',indoor:'#A9857B',day:'#BC8E8A'}};
+var lights=[['studio','Studio'],['indoor','Indoor light'],['day','Daylight']];
+var cur={c:'Sage Green',l:'studio'};
+function chips(id,list,get,set,fmt){
+  var el=document.getElementById(id);el.innerHTML='';
+  list.forEach(function(x){var b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',get(x)); b.innerHTML=fmt(x);b.addEventListener('click',function(){set(x);paint()});el.appendChild(b)});
+}
+function paint(){
+  chips('colChips',Object.keys(cols),function(x){return x===cur.c},function(x){cur.c=x},function(x){return '<span class="sw" style="background:'+cols[x].studio+'"></span>'+x});
+  chips('litChips',lights,function(x){return x[0]===cur.l},function(x){cur.l=x[0]},function(x){return x[1]});
+  document.getElementById('bagBody').setAttribute('fill',cols[cur.c][cur.l]);
+  var n='';
+  if(cur.c==='Sage Green'&&cur.l==='indoor')n='In indoor light, Sage Green reads greyer than the studio photo. Customers said this (11:06).';
+  else if(cur.c==='Dusty Rose'&&cur.l==='indoor')n='In indoor light, Dusty Rose reads browner than the studio photo. Customers said this (11:06).';
+  else n='Showing '+cur.c+' in '+lights.filter(function(x){return x[0]===cur.l})[0][1].toLowerCase()+'.';
+  document.getElementById('lightNote').textContent=n;
+}
+paint();
+function fit(){
+  var s=parseFloat(document.getElementById('lap').value),el=document.getElementById('fit'),t;
+  if(s<=14.2)t=['ok','Fits comfortably','There is spare room in the padded compartment.'];
+  else if(s<=15.6)t=['ok','Fits','15.6-inch is the size this bag is made for.'];
+  else if(s<=16.2)t=['warn','Tight fit','It goes in, but the zip strains a bit (Farhan, 10:31). The old Commuter 30 took 16-inch easily.'];
+  else t=['bad','Won’t fit','This laptop is larger than the compartment.'];
+  var c={ok:'var(--okbg)',warn:'var(--warnbg)',bad:'var(--badbg)'}[t[0]];
+  el.style.background=c;el.innerHTML='<strong>'+t[1]+'.</strong> '+t[2];
+}
+document.getElementById('lap').addEventListener('change',fit);fit();
+
+var H=150,hs=[150,160,170,180];
+function person(){
+  var el=document.getElementById('hChips');el.innerHTML='';
+  hs.forEach(function(h){var b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',h===H);b.textContent=h+' cm';b.addEventListener('click',function(){H=h;person()});el.appendChild(b)});
+  var s=1.4,g=285,x=170,hp=H*s,top=g-hp;
+  var shoulder=g-0.82*hp,hip=g-0.52*hp,bagH=46*s,bagW=15*s;
+  var svg='<line x1="20" y1="'+g+'" x2="290" y2="'+g+'" stroke="#AEB7BE" stroke-width="2"/>'+
+   '<circle cx="'+x+'" cy="'+(top+0.06*hp)+'" r="'+(0.06*hp)+'" fill="#8C97A2"/>'+
+   '<line x1="'+x+'" y1="'+(shoulder)+'" x2="'+x+'" y2="'+hip+'" stroke="#8C97A2" stroke-width="'+(0.1*hp)+'" stroke-linecap="round"/>'+
+   '<line x1="'+x+'" y1="'+hip+'" x2="'+(x-4)+'" y2="'+g+'" stroke="#8C97A2" stroke-width="'+(0.06*hp)+'" stroke-linecap="round"/>'+
+   '<line x1="'+x+'" y1="'+hip+'" x2="'+(x+6)+'" y2="'+g+'" stroke="#8C97A2" stroke-width="'+(0.06*hp)+'" stroke-linecap="round"/>'+
+   '<rect x="'+(x-0.05*hp-bagW)+'" y="'+(shoulder-4)+'" width="'+bagW+'" height="'+bagH+'" rx="7" fill="'+cols[cur.c].studio+'" stroke="rgba(0,0,0,.35)"/>'+
+   '<text x="'+(x+0.1*hp+12)+'" y="'+(top+14)+'" font-size="12" fill="#5C6773">'+H+' cm</text>';
+  document.getElementById('person').innerHTML=svg;
+  var below=(g-(shoulder-4+bagH));
+  document.getElementById('hNote').textContent='The bag runs from the shoulders to about '+Math.round(0.82*H-46)+' cm above the floor on a '+H+' cm person. Illustrative scale only, not a fit simulation.';
+}
+person();
+
+/* ---------- return flow ---------- */
+var R=[['fit','My laptop doesn’t fit','FIT_LAPTOP'],['small','It’s smaller than I expected','SIZE_SMALLER'],['colour','The colour looks different','COLOUR'],['two','I ordered two colours','BRACKET'],['mind','I changed my mind','CHANGED_MIND'],['dmg','Damaged, or the wrong item','DEFECT']];
+var st={};
+function reset(){st={reason:null,laptop:null,shownMsg:'',outcome:null};drawFlow()}
+function rc(id){return R.filter(function(r){return r[0]===id})[0]}
+function opt(act,val,label,extra){return '<button class="opt" data-act="'+act+'" data-val="'+val+'">'+label+(extra||'')+'</button>'}
+function drawFlow(){
+  var b='<div class="item"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="8" fill="'+cols['Sage Green'].studio+'"/></svg><div><strong>Commuter 28L, Sage Green</strong><br><span class="small">Order BZ-20418, delivered 4 days ago</span></div></div>';
+  var shown='';
+  if(!st.reason){
+    b+='<p><strong>What went wrong?</strong></p>'+R.map(function(r){return opt('reason',r[0],r[1])}).join('');
+  }else if(st.reason==='fit'&&!st.laptop){
+    b+='<p><strong>Which laptop are you using?</strong></p>'+[['13.6','13-inch MacBook Air'],['14.2','14-inch MacBook Pro'],['15.6','15.6-inch laptop'],['16','16-inch MacBook Pro'],['0','I’m not sure']].map(function(l){return opt('laptop',l[0],l[1])}).join('');
+    shown='Asked which laptop';
+  }else if(!st.outcome){
+    var r=st.reason;
+    if(r==='fit'){
+      var lp=parseFloat(st.laptop);
+      if(lp>=16){b+='<div class="msg"><strong>A 16-inch laptop is a tight fit in this bag.</strong><br>It was designed for up to 15.6-inch. We’re sorry the ad didn’t say that clearly.</div>'+opt('out','Kept the bag','Keep the bag')+opt('out','Return requested','Return it, free pickup');shown='Honest tight-fit message'}
+      else{b+='<div class="msg good"><strong>This laptop should fit.</strong><br>Most fit problems are about which compartment it goes in. Here’s a 20-second clip.<div class="vid" style="height:64px;margin-top:8px">Compartment how-to (placeholder)</div></div>'+opt('out','Kept after how-to','Try it, keep the bag')+opt('out','Return requested','It still doesn’t fit, continue return');shown='Compartment how-to clip'}
+    }else if(r==='small'){
+      b+='<div class="msg"><strong>Here are the real dimensions.</strong><br>46 &times; 30 &times; 15 cm <span class="small">(placeholder)</span>. See it on a person your height on the product page.</div>'+opt('out','Kept after size check','Keep it')+opt('out','Return requested','Continue return');shown='Real dimensions and scale';
+    }else if(r==='colour'){
+      b+='<div class="msg"><strong>Colours can look different in different light.</strong><br>Want a different colour instead? We’ll pick up this one and send the new one.</div>'+opt('out','Exchanged for another colour','Exchange for another colour')+opt('out','Return requested','Refund instead');shown='Free colour exchange offered';
+    }else if(r==='two'){
+      b+='<div class="msg"><strong>Keeping one of the two?</strong><br>Pick up the other and choose how you’d like to be paid.</div>'+opt('out','Store credit chosen','Store credit, plus &#8377;100 extra','<br><span class="policy">Policy test: needs a Breltz decision</span>')+opt('out','Return requested','Refund to original payment');shown='Store-credit option (policy test)';
+    }else if(r==='mind'){
+      b+='<div class="msg">No problem. Returns for prepaid orders are free.</div>'+opt('out','Return requested','Continue return');shown='No friction';
+    }else{
+      b+='<div class="msg"><strong>Sorry about that.</strong><br>Send a photo and we’ll send a replacement. No need to wait for the pickup.</div>'+opt('out','Replacement sent','Send photo, get replacement');shown='Photo and instant replacement';
+    }
+    st.shownMsg=shown;
+  }else{
+    var txt={'Kept the bag':'Thanks. We’ve noted your laptop size so we can describe the fit better.','Kept after how-to':'Glad to hear it. We’ve logged that the how-to helped.','Kept after size check':'Thanks. We’ve logged your feedback.','Exchanged for another colour':'Your exchange is booked. Pickup in 1–2 days.','Store credit chosen':'Credit added after pickup.','Return requested':'Return booked. Pickup in 1–2 days, and thank you for the details.','Replacement sent':'Replacement is on its way.'}[st.outcome];
+    b+='<div class="msg good"><strong>All set.</strong><br>'+txt+'</div>';
+  }
+  document.getElementById('phoneBody').innerHTML=b;
+  drawOps();
+}
+function drawOps(){
+  var r=st.reason?rc(st.reason):null;
+  var lap={'13.6':'13-inch MacBook Air','14.2':'14-inch MacBook Pro','15.6':'15.6-inch laptop','16':'16-inch MacBook Pro','0':'Not sure'};
+  var rows=[
+   ['Order','BZ-20418, website, prepaid, Sage Green','Shopify'],
+   ['Creator code','RIYA15 (directional signal, not the exact ad)','Shopify code'],
+   ['Reason code',r?'<b>'+r[2]+'</b>':'<span class="small">Waiting for the customer</span>','New flow'],
+   ['Laptop',st.laptop!==null&&st.reason==='fit'?lap[st.laptop]:'<span class="small">Only asked for fit problems</span>','New flow'],
+   ['Shown to customer',st.shownMsg||'<span class="small">None yet</span>','New flow'],
+   ['Outcome',st.outcome?'<b>'+st.outcome+'</b>':'<span class="small">Open</span>','New flow'],
+   ['Ticket and QC','Linked automatically by order ID once received','Freshdesk, returns sheet']
+  ];
+  document.getElementById('ops').innerHTML=rows.map(function(x){return '<tr><th>'+x[0]+'</th><td>'+x[1]+' <span class="sys sheet">'+x[2]+'</span></td></tr>'}).join('');
+}
+document.getElementById('phoneBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='reason')st.reason=b.dataset.val;
+  else if(b.dataset.act==='laptop'){st.laptop=b.dataset.val}
+  else if(b.dataset.act==='out')st.outcome=b.dataset.val;
+  drawFlow();
+});
+document.getElementById('reset').addEventListener('click',reset);
+reset();
+
+show((location.hash||'#overview').slice(1),true);
+})();
+</script>
+</body>
+</html>
